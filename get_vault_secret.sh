@@ -44,7 +44,7 @@ CACHE_FILE="/tmp/vault_token.cache"
 VAULT_URL="https://vault-legacy.adeo.com:9443"
 ORG_NAME="adeo"
 PRODUCT="oms-dom"
-NAMESPACE_NAME="adeo/oms-dom"
+NAMESPACE_NAME="adeo/drfp"
 
 # Sources the configuration file.
 if [ -f "$CFG_FILE" ]; then
@@ -86,6 +86,7 @@ echo "SECRET = " $SECRET
 # Get Vault Token
 if [[ "$ENABLE_CACHE" == "Y" && -f "$CACHE_FILE" && $(find "$CACHE_FILE" -mmin -15) ]]; then
   VAULT_TOKEN=$(cat "$CACHE_FILE")
+  echo "VAULT TOKEN en cache : ${VAULT_TOKEN}"
 else
   # Logic to regenerate the token
   HTTP_RESPONSE=$(curl "${CURLARGS[@]}" -w "HTTPSTATUS:%{http_code}" \
@@ -96,6 +97,8 @@ else
 
   HTTP_STATUS=$(echo "$HTTP_RESPONSE" | sed -n 's/.*HTTPSTATUS:\([0-9]\+\)$/\1/p')
   RESPONSE_BODY=$(echo "$HTTP_RESPONSE" | sed 's/HTTPSTATUS:[0-9]\+$//')
+  echo "HTTP_STATUS (get Vault Token) : ${HTTP_STATUS}"
+  echo "RESPONSE_BODY (get Vault Token) : ${RESPONSE_BODY}"
 
   if [[ $ret_code -ne 0 ]]; then
     log "get_vault_token $SECRET_PATH $SECRET $ret_code $HTTP_STATUS"
@@ -112,7 +115,7 @@ else
   #echo "VAULT_TOKEN = " $VAULT_TOKEN
   #echo "Using awk : "
   VAULT_TOKEN=$(echo "$RESPONSE_BODY" | awk -F'"auth":{"client_token":"' '{print $2}' | awk -F'"' '{print $1}')
-  #echo "VAULT_TOKEN = " $VAULT_TOKEN
+  echo "VAULT_TOKEN = " $VAULT_TOKEN
   if [[ -z "$VAULT_TOKEN" ]]; then
     log "get_vault_token $SECRET_PATH $SECRET $ret_code $HTTP_STATUS NULL"
     echo "Error \$VAULT_TOKEN not set or NULL" >&2
@@ -148,7 +151,8 @@ RESPONSE_BODY=$(echo "$HTTP_RESPONSE" | sed 's/HTTPSTATUS:[0-9]\+$//')
 #echo "RESPONSE_BODY Check : " $RESPONSE_BODY
 #echo "--------------"
 #echo "--------------"
-
+echo "HTTP_STATUS (get Vault Secret) : ${HTTP_STATUS}"
+echo "RESPONSE_BODY (get Vault Secret) : ${RESPONSE_BODY}"
 if [[ $ret_code -ne 0 ]]; then
   log "get_vault_secret $SECRET_PATH $SECRET $ret_code $HTTP_STATUS"
   echo "Error curl($ret_code). HTTP status $HTTP_STATUS. Response: $RESPONSE_BODY" >&2
